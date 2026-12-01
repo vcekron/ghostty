@@ -643,6 +643,13 @@ pub const Action = union(enum) {
     ///     For example, if the parent split is currently wider than it is tall,
     ///     then a left-right split would be created, and vice versa.
     ///
+    ///   - `grid`
+    ///
+    ///     Adds a split and arranges all splits in the tab as an equal grid:
+    ///     up to three side by side, then a second row (2x2, 3+2, 3x3).
+    ///     Beyond six splits, behaves like `auto` followed by
+    ///     `equalize_splits`. Only implemented on macOS.
+    ///
     new_split: SplitDirection,
 
     /// Focus on a split either in the specified direction (`right`, `down`,
@@ -1055,6 +1062,7 @@ pub const Action = union(enum) {
         left,
         up,
         auto, // splits along the larger direction
+        grid,
 
         pub const default: SplitDirection = .auto;
     };
@@ -3399,6 +3407,12 @@ test "parse: action with enum" {
         const binding = try parseSingle("a=new_split:right");
         try testing.expect(binding.action == .new_split);
         try testing.expectEqual(Action.SplitDirection.right, binding.action.new_split);
+    }
+
+    {
+        const binding = try parseSingle("a=new_split:grid");
+        try testing.expect(binding.action == .new_split);
+        try testing.expectEqual(Action.SplitDirection.grid, binding.action.new_split);
     }
 }
 

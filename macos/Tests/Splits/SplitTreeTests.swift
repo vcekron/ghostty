@@ -730,4 +730,83 @@ struct SplitTreeTests {
         nodeIds.insert(s.right.structuralIdentity)
         #expect(nodeIds.count == 2)
     }
+
+
+    // MARK: - Grid
+
+    private static let gridBounds = CGRect(x: 0, y: 0, width: 1200, height: 600)
+
+    private func makeGrid(_ count: Int) throws -> (SplitTree<MockView>, [MockView]) {
+        var tree = SplitTree<MockView>()
+        var views: [MockView] = []
+        for _ in 0..<count {
+            let view = MockView()
+            tree = try #require(tree.appendingToGrid(view: view))
+            views.append(view)
+        }
+        return (tree, views)
+    }
+
+    private func expectGrid(_ tree: SplitTree<MockView>, views: [MockView], rowLengths: [Int]) throws {
+        #expect(tree.map(\.id) == views.map(\.id))
+
+        let bounds = Self.gridBounds
+        let frames = try #require(tree.root).calculateViewBounds(in: bounds)
+        try #require(frames.count == views.count)
+
+        let rowHeight = bounds.height / Double(rowLengths.count)
+        var index = 0
+        for (row, length) in rowLengths.enumerated() {
+            let width = bounds.width / Double(length)
+            for column in 0..<length {
+                let (view, frame) = frames[index]
+                #expect(view === views[index])
+                #expect(abs(frame.minX - Double(column) * width) < 0.5)
+                #expect(abs(frame.width - width) < 0.5)
+                #expect(abs(frame.minY - (bounds.height - Double(row + 1) * rowHeight)) < 0.5)
+                #expect(abs(frame.height - rowHeight) < 0.5)
+                index += 1
+            }
+        }
+    }
+
+    @Test(arguments: [
+        (1, [1]),
+        (2, [2]),
+        (3, [3]),
+        (4, [2, 2]),
+        (5, [3, 2]),
+        (6, [3, 3]),
+    ])
+    func appendingToGridLayout(count: Int, rowLengths: [Int]) throws {
+        let (tree, views) = try makeGrid(count)
+        try expectGrid(tree, views: views, rowLengths: rowLengths)
+    }
+
+    @Test func appendingToGridReturnsNilPastSix() throws {
+        let (tree, _) = try makeGrid(6)
+        #expect(tree.appendingToGrid(view: MockView()) == nil)
+    }
+
+    @Test func appendingToGridFromIrregularTree() throws {
+        let view1 = MockView()
+        let view2 = MockView()
+        let view3 = MockView()
+        let view4 = MockView()
+        var tree = SplitTree<MockView>(view: view1)
+        tree = try tree.inserting(view: view3, at: view1, direction: .right)
+        tree = try tree.inserting(view: view2, at: view1, direction: .down)
+
+        let grid = try #require(tree.appendingToGrid(view: view4))
+        try expectGrid(grid, views: [view1, view2, view3, view4], rowLengths: [2, 2])
+    }
+
+    @Test func appendingToGridClearsZoom() throws {
+        let (tree, views) = try makeGrid(2)
+        let zoomedTree = SplitTree(root: tree.root, zoomed: .leaf(view: views[0]))
+        try #require(zoomedTree.isZoomed)
+
+        let grid = try #require(zoomedTree.appendingToGrid(view: MockView()))
+        #expect(grid.zoomed == nil)
+    }
 }

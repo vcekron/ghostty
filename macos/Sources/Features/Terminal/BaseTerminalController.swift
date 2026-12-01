@@ -315,6 +315,40 @@ class BaseTerminalController: NSWindowController,
         return newView
     }
 
+    /// Create a new split and arrange all splits in the tree as an equal grid. Beyond the
+    /// largest grid, split `oldView` along its longer side and equalize instead.
+    @discardableResult
+    func newGridSplit(
+        at oldView: Ghostty.SurfaceView,
+        baseConfig config: Ghostty.SurfaceConfiguration? = nil
+    ) -> Ghostty.SurfaceView? {
+        guard surfaceTree.root?.node(view: oldView) != nil else { return nil }
+        guard let ghostty_app = ghostty.app else { return nil }
+        let newView = Ghostty.SurfaceView(ghostty_app, baseConfig: config)
+
+        let newTree: SplitTree<Ghostty.SurfaceView>
+        if let grid = surfaceTree.appendingToGrid(view: newView) {
+            newTree = grid
+        } else {
+            let direction: SplitTree<Ghostty.SurfaceView>.NewDirection =
+                oldView.bounds.width > oldView.bounds.height ? .right : .down
+            do {
+                newTree = try surfaceTree.inserting(view: newView, at: oldView, direction: direction).equalized()
+            } catch {
+                Ghostty.logger.warning("failed to insert split: \(error, privacy: .public)")
+                return nil
+            }
+        }
+
+        replaceSurfaceTree(
+            newTree,
+            moveFocusTo: newView,
+            moveFocusFrom: oldView,
+            undoAction: "New Split")
+
+        return newView
+    }
+
     /// Move focus to a surface view.
     func focusSurface(_ view: Ghostty.SurfaceView) {
         // Check if target surface is in our tree
@@ -681,6 +715,9 @@ class BaseTerminalController: NSWindowController,
         case GHOSTTY_SPLIT_DIRECTION_LEFT: splitDirection = .left
         case GHOSTTY_SPLIT_DIRECTION_DOWN: splitDirection = .down
         case GHOSTTY_SPLIT_DIRECTION_UP: splitDirection = .up
+        case GHOSTTY_SPLIT_DIRECTION_GRID:
+            newGridSplit(at: oldView, baseConfig: config)
+            return
         default: return
         }
 

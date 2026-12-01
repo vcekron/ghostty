@@ -648,7 +648,8 @@ pub const Action = union(enum) {
     ///     Adds a split and arranges all splits in the tab as an equal grid:
     ///     up to three side by side, then a second row (2x2, 3+2, 3x3).
     ///     Beyond six splits, behaves like `auto` followed by
-    ///     `equalize_splits`. Only implemented on macOS.
+    ///     `equalize_splits`. Closing any split re-arranges the remaining
+    ///     splits the same way. Only implemented on macOS.
     ///
     new_split: SplitDirection,
 

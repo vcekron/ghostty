@@ -808,4 +808,50 @@ struct SplitTreeTests {
         let grid = try #require(zoomedTree.appendingToGrid(view: MockView()))
         #expect(grid.zoomed == nil)
     }
+
+
+    @Test func regriddedAfterClosingThirdColumn() throws {
+        let (tree, views) = try makeGrid(3)
+        let closed = tree.removing(.leaf(view: views[2])).regridded()
+        try expectGrid(closed, views: [views[0], views[1]], rowLengths: [2])
+    }
+
+    @Test func regriddedAfterClosingFromQuadrants() throws {
+        let (tree, views) = try makeGrid(4)
+        let closed = tree.removing(.leaf(view: views[0])).regridded()
+        try expectGrid(closed, views: Array(views[1...]), rowLengths: [3])
+    }
+
+    @Test func regriddedAfterClosingFromSix() throws {
+        let (tree, views) = try makeGrid(6)
+        let closed = tree.removing(.leaf(view: views[1])).regridded()
+        var remaining = views
+        remaining.remove(at: 1)
+        try expectGrid(closed, views: remaining, rowLengths: [3, 2])
+    }
+
+    @Test func regriddedSingleViewIsLeaf() throws {
+        let (tree, views) = try makeGrid(2)
+        let closed = tree.removing(.leaf(view: views[1])).regridded()
+        #expect(closed.root == .leaf(view: views[0]))
+    }
+
+    @Test func regriddedPreservesZoomedLeaf() throws {
+        let (tree, views) = try makeGrid(4)
+        let zoomedTree = SplitTree(root: tree.root, zoomed: .leaf(view: views[1]))
+        let closed = zoomedTree.removing(.leaf(view: views[3])).regridded()
+        #expect(closed.zoomed == .leaf(view: views[1]))
+        try expectGrid(closed, views: Array(views[0..<3]), rowLengths: [3])
+    }
+
+    @Test func regriddedPastSixEqualizes() throws {
+        var (tree, views) = try makeGrid(6)
+        for _ in 0..<2 {
+            let view = MockView()
+            tree = try tree.inserting(view: view, at: views[5], direction: .down)
+            views.append(view)
+        }
+        let closed = tree.removing(.leaf(view: views[0]))
+        #expect(closed.regridded().root == closed.equalized().root)
+    }
 }

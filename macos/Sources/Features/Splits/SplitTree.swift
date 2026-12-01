@@ -261,17 +261,27 @@ extension SplitTree {
     ///
     /// - Returns: The new unzoomed tree, or nil if the grid would exceed six views.
     func appendingToGrid(view: ViewType) -> Self? {
-        let views = (root?.leaves() ?? []) + [view]
-        guard let rowLengths = Self.gridRowLengths(for: views.count) else { return nil }
+        Self.grid(of: (root?.leaves() ?? []) + [view], zoomed: nil)
+    }
+
+    /// Arrange the existing views as the equal grid `appendingToGrid` builds for that
+    /// many views, keeping their leaf order and a zoomed leaf. Beyond six views, equalize.
+    func regridded() -> Self {
+        let zoomedLeaf: Node? = if case .leaf = zoomed { zoomed } else { nil }
+        return Self.grid(of: root?.leaves() ?? [], zoomed: zoomedLeaf) ?? equalized()
+    }
+
+    private static func grid(of views: [ViewType], zoomed: Node?) -> Self? {
+        guard let rowLengths = gridRowLengths(for: views.count) else { return nil }
 
         var remaining = views[...]
         let rows = rowLengths.map { length in
             let row = remaining.prefix(length).map { Node.leaf(view: $0) }
             remaining = remaining.dropFirst(length)
-            return Self.chain(row, direction: .horizontal)
+            return chain(row, direction: .horizontal)
         }
 
-        return Self(root: Self.chain(rows, direction: .vertical), zoomed: nil).equalized()
+        return Self(root: chain(rows, direction: .vertical), zoomed: zoomed).equalized()
     }
 
     private static func gridRowLengths(for count: Int) -> [Int]? {

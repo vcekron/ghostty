@@ -327,6 +327,15 @@ class QuickTerminalController: BaseTerminalController {
         return super.newSplit(at: oldView, direction: direction, baseConfig: config)
     }
 
+    override func newGridSplit(
+        at oldView: Ghostty.SurfaceView,
+        baseConfig config: Ghostty.SurfaceConfiguration? = nil
+    ) -> Ghostty.SurfaceView? {
+        var config = config ?? Ghostty.SurfaceConfiguration()
+        config.environmentVariables["GHOSTTY_QUICK_TERMINAL"] = "1"
+        return super.newGridSplit(at: oldView, baseConfig: config)
+    }
+
     // MARK: Methods
 
     func toggle() {

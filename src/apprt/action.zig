@@ -517,6 +517,7 @@ pub const SplitDirection = enum(c_int) {
     down,
     left,
     up,
+    grid,
 
     test "ghostty.h SplitDirection" {
         try lib.checkGhosttyHEnum(SplitDirection, "GHOSTTY_SPLIT_DIRECTION_");

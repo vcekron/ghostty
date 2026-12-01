@@ -2238,6 +2238,7 @@ pub const CAPI = struct {
                 .left => .left,
                 .down => .down,
                 .up => .up,
+                .grid => .grid,
             },
         };
         _ = ptr.core_surface.performBindingAction(action) catch |err| {

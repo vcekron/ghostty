@@ -5499,6 +5499,7 @@ pub fn performBindingAction(self: *Surface, action: input.Binding.Action) !bool 
                 .left => .left,
                 .down => .down,
                 .up => .up,
+                .grid => .grid,
                 .auto => if (self.size.screen.width > self.size.screen.height)
                     .right
                 else

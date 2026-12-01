@@ -111,4 +111,4 @@ jobs:
         run: |
           gh release create "$GITHUB_REF_NAME" Ghostty.zip \
             --title "$GITHUB_REF_NAME" \
-            --notes "Ghostty ${{ steps.version.outputs.ghostty }} with the quick terminal restoring focus to the most recently active app."
+            --notes "Ghostty ${{ steps.version.outputs.ghostty }} with the quick terminal restoring focus to the most recently active app, and new_split:grid for equal grid layouts."

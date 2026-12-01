@@ -255,6 +255,41 @@ extension SplitTree {
         return .init(root: newRoot, zoomed: zoomed)
     }
 
+    /// Append a view and arrange all views as an equal grid: one row of up to three
+    /// views, then two rows (2+2, 3+2, 3+3). Existing views keep their leaf order and
+    /// the new view is last.
+    ///
+    /// - Returns: The new unzoomed tree, or nil if the grid would exceed six views.
+    func appendingToGrid(view: ViewType) -> Self? {
+        let views = (root?.leaves() ?? []) + [view]
+        guard let rowLengths = Self.gridRowLengths(for: views.count) else { return nil }
+
+        var remaining = views[...]
+        let rows = rowLengths.map { length in
+            let row = remaining.prefix(length).map { Node.leaf(view: $0) }
+            remaining = remaining.dropFirst(length)
+            return Self.chain(row, direction: .horizontal)
+        }
+
+        return Self(root: Self.chain(rows, direction: .vertical), zoomed: nil).equalized()
+    }
+
+    private static func gridRowLengths(for count: Int) -> [Int]? {
+        switch count {
+        case 1...3: [count]
+        case 4: [2, 2]
+        case 5: [3, 2]
+        case 6: [3, 3]
+        default: nil
+        }
+    }
+
+    private static func chain(_ nodes: [Node], direction: Direction) -> Node {
+        nodes.dropLast().reversed().reduce(nodes[nodes.count - 1]) { right, left in
+            .split(.init(direction: direction, ratio: 0.5, left: left, right: right))
+        }
+    }
+
     /// Resize a node in the tree by the given pixel amount in the specified direction.
     ///
     /// This method adjusts the split ratios of the tree to accommodate the requested resize
